@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Password Policy Validation · Demo 1</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="card" aria-labelledby="page-title">
+        <header>
+            <div class="course">
+                <span class="lock" aria-hidden="true"></span>
+                <span>Demo 1 · Password Policy</span>
+            </div>
+            <h1 id="page-title">Password Policy Validation</h1>
+            <p class="intro">Enter a sample password to see if it meets the lab’s policy.</p>
+        </header>
+
+        <form method="post" action="{{ url_for('index', _anchor='results') }}">
+            <label for="password">Sample password</label>
+            <div class="password-field">
+                <input id="password" name="password" type="password" autocomplete="new-password"
+                       autocapitalize="none" spellcheck="false" placeholder="Enter a sample password"
+                       aria-describedby="policy-hint" required>
+                <button id="reveal-password" class="reveal" type="button" aria-controls="password"
+                        aria-label="Show password" hidden>Show</button>
+            </div>
+            <p id="policy-hint" class="hint">
+                Use {{ min_length }}–{{ max_length }} characters and avoid passwords on the blocklist.
+            </p>
+            <button class="primary" type="submit">Check password</button>
+        </form>
+
+        {% if result is not none %}
+            <section class="results" id="results" tabindex="-1" aria-labelledby="results-title">
+                <div class="section-heading">
+                    <h2 id="results-title">Validation results</h2>
+                    <a class="reset" href="{{ url_for('index') }}">Reset</a>
+                </div>
+                <div class="verdict" data-status="{{ 'rejected' if result.reasons else 'accepted' }}">
+                    {{ 'Rejected' if result.reasons else 'Accepted' }}
+                </div>
+                <ul class="rules">
+                    <li class="rule" data-rule="length" data-status="{{ 'fail' if result.length_error else 'pass' }}">
+                        <div>
+                            <h3>Length</h3>
+                            <p>
+                                {{ result.length }} {{ 'character' if result.length == 1 else 'characters' }}.
+                                {% if result.length_error %}
+                                    {% if result.length < min_length %}
+                                        Use at least {{ min_length }} characters.
+                                    {% else %}
+                                        Use no more than {{ max_length }} characters.
+                                    {% endif %}
+                                {% else %}
+                                    Length requirement met.
+                                {% endif %}
+                            </p>
+                        </div>
+                        <span class="rule-status">{{ 'Fail' if result.length_error else 'Pass' }}</span>
+                    </li>
+                    <li class="rule" data-rule="blocklist" data-status="{{ 'fail' if result.blocklist_error else 'pass' }}">
+                        <div>
+                            <h3>Blocklist</h3>
+                            <p>
+                                {% if result.blocklist_error %}
+                                    This password appears on the lab’s blocklist.
+                                {% else %}
+                                    This password passed the blocklist check.
+                                {% endif %}
+                            </p>
+                        </div>
+                        <span class="rule-status">{{ 'Fail' if result.blocklist_error else 'Pass' }}</span>
+                    </li>
+                </ul>
+            </section>
+        {% endif %}
+    </main>
+
+    <script>
+        const password = document.getElementById("password");
+        const reveal = document.getElementById("reveal-password");
+
+        reveal.addEventListener("click", () => {
+            const show = password.type === "password";
+            password.type = show ? "text" : "password";
+            reveal.textContent = show ? "Hide" : "Show";
+            reveal.setAttribute("aria-label", show ? "Hide password" : "Show password");
+        });
+
+        reveal.hidden = false;
+    </script>
+</body>
+</html>
